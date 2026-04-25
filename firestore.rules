@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ---- GLOBALS & HELPERS ----
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    
+    // Bootstrap: include user email from runtime or rely on admins collection
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'souhailaetrachid@gmail.com' ||
+        request.auth.token.email == 'rachiddmachmacha@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ---- Entity Validators ----
+    // Product Validator
+    function isValidProduct(data) {
+      return data.keys().hasAll(["name", "category", "price", "stock", "status", "image", "description", "slug"]) &&
+             data.name is string && data.name.size() <= 200 &&
+             data.category is string && data.category.size() <= 100 &&
+             data.price is string && data.price.size() <= 100 &&
+             data.stock is number &&
+             data.status is string && data.status.matches('^(Actif|Inactif|Rupture)$') &&
+             data.image is string && data.image.size() <= 1000 &&
+             data.description is string && data.description.size() <= 10000 &&
+             data.slug is string && data.slug.size() <= 200 &&
+             (!data.keys().hasAny(["tags"]) || (data.tags is list && data.tags.size() <= 20)) &&
+             (!data.keys().hasAny(["features"]) || (data.features is list && data.features.size() <= 50));
+    }
+
+    // Settings Validator
+    function isValidSettings(data) {
+      return data.keys().hasAll(["companyName", "email", "phone", "address", "heroTitle", "heroSubtitle"]) &&
+             data.companyName is string && data.companyName.size() <= 200 &&
+             data.email is string && data.email.size() <= 200 &&
+             data.phone is string && data.phone.size() <= 50 &&
+             data.address is string && data.address.size() <= 500 &&
+             data.heroTitle is string && data.heroTitle.size() <= 200 &&
+             data.heroSubtitle is string && data.heroSubtitle.size() <= 1000 &&
+             (!data.keys().hasAny(["logoUrl"]) || (data.logoUrl is string && data.logoUrl.size() <= 1500000)) &&
+             (!data.keys().hasAny(["primaryColor"]) || (data.primaryColor is string && data.primaryColor.size() <= 30)) &&
+             (!data.keys().hasAny(["secondaryColor"]) || (data.secondaryColor is string && data.secondaryColor.size() <= 30)) &&
+             (!data.keys().hasAny(["backgroundColor"]) || (data.backgroundColor is string && data.backgroundColor.size() <= 30)) &&
+             (!data.keys().hasAny(["textColor"]) || (data.textColor is string && data.textColor.size() <= 30));
+    }
+
+    // Message Validator
+    function isValidMessage(data) {
+      return data.keys().hasAll(["name", "email", "phone", "message", "status", "createdAt"]) &&
+             data.keys().size() == 6 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+             data.email is string && data.email.size() <= 200 &&
+             data.phone is string && data.phone.size() <= 50 &&
+             data.message is string && data.message.size() > 0 && data.message.size() <= 5000 &&
+             data.status is string && data.status.matches('^(New|Read|Replied)$') &&
+             data.createdAt == request.time;
+    }
+
+    // Admin Validator
+    function isValidAdmin(data) {
+      return data.keys().hasAll(["email", "createdAt"]) &&
+             data.keys().size() == 2 &&
+             data.email is string && data.email.size() <= 200 &&
+             data.createdAt == request.time;
+    }
+
+    // ---- PATHS ----
+    match /products/{productId} {
+      allow read: if isValidId(productId) || true; // Public read
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming());
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming());
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /settings/{settingId} {
+      allow read: if isValidId(settingId) || true; // Public read
+      allow create: if isAdmin() && isValidId(settingId) && isValidSettings(incoming());
+      allow update: if isAdmin() && isValidId(settingId) && isValidSettings(incoming());
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    match /messages/{messageId} {
+      allow create: if isValidId(messageId) && isValidMessage(incoming());
+      allow read, update, delete: if isAdmin() && isValidId(messageId);
+    }
+
+    match /admins/{adminId} {
+      allow read, write: if isAdmin() && isValidId(adminId) && 
+        (request.method == 'create' ? isValidAdmin(incoming()) : true);
+    }
+  }
+}

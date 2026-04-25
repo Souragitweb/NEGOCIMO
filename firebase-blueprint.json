@@ -1,0 +1,85 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A product in the catalog.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The product name." },
+        "category": { "type": "string", "description": "Category of the product." },
+        "price": { "type": "string", "description": "Indicative price." },
+        "stock": { "type": "number", "description": "Stock quantity." },
+        "status": { "type": "string", "enum": ["Actif", "Inactif", "Rupture"], "description": "Status of the product." },
+        "image": { "type": "string", "description": "Thumbnail image URL." },
+        "description": { "type": "string", "description": "Detailed description." },
+        "slug": { "type": "string", "description": "URL slug." },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "Product tags." },
+        "features": { "type": "array", "items": { "type": "string" }, "description": "List of key features." },
+        "updatedAt": { "type": "string", "description": "Last updated timestamp." }
+      },
+      "required": ["name", "category", "price", "stock", "status", "image", "description", "slug", "updatedAt"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Global settings for the website.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "heroTitle": { "type": "string" },
+        "heroSubtitle": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "primaryColor": { "type": "string" },
+        "secondaryColor": { "type": "string" },
+        "backgroundColor": { "type": "string" },
+        "textColor": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["companyName", "email", "phone", "address", "heroTitle", "heroSubtitle", "updatedAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Contact or devis request from a lead.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["New", "Read", "Replied"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["name", "email", "phone", "message", "status", "createdAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Administrator user record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "Product" },
+      "description": "Products catalog."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "Settings" },
+      "description": "Singleton or list of settings documents."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "Message" },
+      "description": "Contact form submissions."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "Admin" },
+      "description": "Authorized administrators."
+    }
+  }
+}
